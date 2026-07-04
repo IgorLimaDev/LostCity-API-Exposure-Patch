@@ -1055,6 +1055,82 @@ do_uninstall() {
 }
 
 # ---------------------------------------------------------------------------
+# Helper: pull a git repository
+# ---------------------------------------------------------------------------
+pull_repo() {
+    local repo_path="$1"
+    local label="$2"
+
+    if git -C "$repo_path" rev-parse --git-dir &> /dev/null 2>&1; then
+        local branch
+        branch=$(git -C "$repo_path" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+        info "Pulling $label ($branch)..."
+        git -C "$repo_path" pull origin "$branch" && {
+            info "$label updated successfully."
+            return 0
+        } || {
+            warn "$label pull had issues. Resolve them manually, then re-run: bash $0 install"
+            return 1
+        }
+    else
+        warn "$repo_path is not a git repository — skipping pull."
+        return 0
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Update — undo, pull latest from git, then re-apply
+# ---------------------------------------------------------------------------
+do_update() {
+    local engine_repo="$PROJECT_DIR/engine"
+    local server_repo="$PROJECT_DIR"
+    local content_repo="$PROJECT_DIR/content"
+
+    echo ""
+    info "=== Step 1: Undo the custom patch ==="
+    do_uninstall
+
+    echo ""
+    info "=== Step 2: Pull latest from all repos ==="
+
+    pull_repo "$engine_repo" "Engine-TS"
+    pull_repo "$content_repo" "Content"
+    pull_repo "$server_repo" "Server"
+
+    echo ""
+    info "=== Step 3: Re-apply the custom patch ==="
+    do_install
+
+    echo ""
+    info "=== Update complete ==="
+    info "If there were merge conflicts in web.ts, resolve them manually,"
+    info "then run: bash $0 install"
+}
+
+# ---------------------------------------------------------------------------
+# Status — show whether the patch is currently applied
+# ---------------------------------------------------------------------------
+do_status() {
+    echo ""
+    if [ -f "$BRIDGE_JS" ]; then
+        info "Bridge script:    INSTALLED ($BRIDGE_JS)"
+    else
+        info "Bridge script:    NOT INSTALLED"
+    fi
+    if [ -f "$VIEW_EJS" ]; then
+        info "View template:    INSTALLED ($VIEW_EJS)"
+    else
+        info "View template:    NOT INSTALLED"
+    fi
+    if grep -q '/custom-rs2.cgi' "$WEB_TS" 2>/dev/null; then
+        info "web.ts route:     INSTALLED"
+    else
+        info "web.ts route:     NOT INSTALLED"
+    fi
+    echo ""
+}
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 case "${1:-install}" in
@@ -1066,10 +1142,22 @@ case "${1:-install}" in
         check_project
         do_uninstall
         ;;
+    update|--update)
+        check_project
+        do_update
+        ;;
+    status|--status)
+        check_project
+        do_status
+        ;;
     *)
-        echo "Usage: $0 [install|undo]"
-        echo "  install  (default) Apply the patch"
-        echo "  undo                Revert the patch"
+        echo "Usage: $0 [install|undo|update|status]"
+        echo ""
+        echo "Commands:"
+        echo "  install  (default) Apply the custom bridge patch"
+        echo "  undo                Revert the custom bridge patch"
+        echo "  update              Undo patch, git pull both repos, re-apply patch"
+        echo "  status              Show whether the patch is currently applied"
         exit 1
         ;;
 esac
