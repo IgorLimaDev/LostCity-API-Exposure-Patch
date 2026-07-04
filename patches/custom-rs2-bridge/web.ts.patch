@@ -1,0 +1,27 @@
+diff --git a/src/web.ts b/src/web.ts
+index e0284167..7b79f38e 100644
+--- a/src/web.ts
++++ b/src/web.ts
+@@ -141,6 +141,22 @@ async function handleWebRequest(req: Request): Promise<Response> {
+                     }
+                 }
+             );
++        } else if (url.pathname === '/custom-rs2.cgi') {
++            const plugin = tryParseInt(url.searchParams.get('plugin'), 0);
++            const lowmem = tryParseInt(url.searchParams.get('lowmem'), 0);
++
++            return new Response(
++                await ejs.renderFile('view/custom-rs2.ejs', {
++                    nodeid: Environment.node.id,
++                    lowmem,
++                    members: Environment.node.members
++                }),
++                {
++                    headers: {
++                        'Content-Type': 'text/html'
++                    }
++                }
++            );
+         } else if (url.pathname === '/worldmap.jag') {
+             if (fileExists('data/pack/mapview/worldmap.jag')) {
+                 return streamFile('data/pack/mapview/worldmap.jag', 'application/octet-stream');
