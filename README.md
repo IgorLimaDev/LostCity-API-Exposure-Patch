@@ -19,6 +19,30 @@ bash /path/to/patches/custom-rs2-bridge/apply.sh
 
 Then restart your server and visit: `http://localhost/custom-rs2.cgi`
 
+## Updating After a Git Pull
+
+When you want to update the project from GitHub, instead of manually undoing and reapplying:
+
+```bash
+bash /path/to/patches/custom-rs2-bridge/apply.sh update
+```
+
+This will:
+1. **Undo** the patch (removes created files, reverts web.ts)
+2. **Pull** all repos (Engine-TS, Content, Server) from their current branches
+3. **Re-apply** the patch automatically
+
+If there's a merge conflict in `web.ts`, resolve it manually, then run `bash apply.sh install` to finish.
+
+## Other Commands
+
+```bash
+bash apply.sh        # Install the patch
+bash apply.sh undo   # Revert the patch
+bash apply.sh update # Undo → git pull → re-apply
+bash apply.sh status # Check if the patch is applied
+```
+
 ## Manual Install (any OS)
 
 ### 1. Create `engine/public/client/custom-rs2.js`
